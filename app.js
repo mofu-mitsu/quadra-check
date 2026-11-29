@@ -1678,9 +1678,9 @@ function renderResult() {
     renderTop();
   };
   document.getElementById("btn-share").onclick = async () => {
-    const text = noFit
+    const text = (noFit
       ? who + "に合うクアドラは見つからなかった（強いて言えば一番マシ：" + result.symbol + " " + result.name + "「" + result.scene + "」、アンチ：" + anti.symbol + " " + anti.name + "）"
-      : who + "に合うクアドラは " + result.symbol + " " + result.name + "「" + result.scene + "」でした（アンチ：" + anti.symbol + " " + anti.name + "）";
+      : who + "に合うクアドラは " + result.symbol + " " + result.name + "「" + result.scene + "」でした（アンチ：" + anti.symbol + " " + anti.name + "）") + " #クアドラチェック";
     const url = location.href;
     const msg = document.getElementById("share-msg");
     if (navigator.share) {
