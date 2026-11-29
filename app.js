@@ -338,7 +338,8 @@ const TASKS = [
       { t: "どんな人がいるか、雰囲気はどうか", a: "B", v: -20 },
       { t: "リーダーは誰か、役割分担はどうなっているか", a: "B", v: 20 },
       { t: "自分が何を任されそうか", a: "B", v: 10 },
-      { t: "話しやすそうな人がいるか", a: "B", v: -10 } ] },
+      { t: "話しやすそうな人がいるか", a: "B", v: -10 },
+      { t: "誰と組むかより、自分が何を引き受けるか。距離は自分で決める", a: "B", v: -20, fit: { gamma: 5 } } ] },
   { id: "B2", type: "chips", title: "紹介文を組み立てる",
     text: "LSI芋虫をみんなに紹介することになった。言葉のチップを最大4つまで選んで、紹介文を組み立てて。" },
   { id: "B3", type: "choice", title: "ルールと事情",
@@ -488,7 +489,7 @@ const DARLING_CALM = [
 ];
 const state = { name: "", selfType: "", scores: { A: 0, B: 0, C: 0 },
   sceneIdx: 0, taskIdx: 0, comfort: {}, dwell: {}, fit: {}, history: [], sceneStart: 0,
-  texts: { stickies: [], phiWall: [] }, choices: [], logged: false };
+  texts: { stickies: [], phiWall: [] }, choices: [], logged: false, fitCheck: "" };
 
 // ---- 診断ログ送信（GAS→Googleスプレッドシート） ----
 // みつきがデプロイしたWebアプリURLをここに貼る（空の間は送信しない）
@@ -528,19 +529,35 @@ function stopSceneFx() { stopAllTimers(); }
 // ---- 戻るボタン用スナップショット ----
 function snapshotState() {
   return JSON.stringify({ scores: state.scores, comfort: state.comfort, dwell: state.dwell,
-    fit: state.fit, sceneIdx: state.sceneIdx, taskIdx: state.taskIdx });
+    fit: state.fit, sceneIdx: state.sceneIdx, taskIdx: state.taskIdx, fitCheck: state.fitCheck });
 }
 function restoreSnapshot(json) {
   const s = JSON.parse(json);
   state.scores = s.scores; state.comfort = s.comfort; state.dwell = s.dwell;
   state.fit = s.fit; state.sceneIdx = s.sceneIdx; state.taskIdx = s.taskIdx;
+  state.fitCheck = s.fitCheck || "";
 }
 function enterStep() {
   state.history.push(snapshotState());
   renderCurrent();
 }
 function renderCurrent() {
-  if (state.sceneIdx < SCENES.length) renderScene(); else renderTask();
+  if (state.sceneIdx < SCENES.length) renderScene();
+  else if (!state.fitCheck) renderFitCheck();
+  else renderTask();
+}
+// ---- 8つの場を巡った直後の自己申告チェック（v21） ----
+function renderFitCheck() {
+  stopAllTimers();
+  app.innerHTML = '<div class="card">' + backHTML() + '<div class="progress">旅の場面 8 / 8 おわり</div>' +
+    "<h2>雰囲気の合うグループは見つかりましたか？</h2>" +
+    "<p>8つの場を全部巡ってみて、率直なところを聞かせて。答えによって、この後の観測の進み方は変わらない。結果の読み方だけが変わる。</p>" +
+    '<div class="event-choices">' +
+    '<button class="choice" id="fit-yes">はい、見つかった</button>' +
+    '<button class="choice" id="fit-no">いいえ、見つからなかった</button></div></div>';
+  bindBack();
+  document.getElementById("fit-yes").onclick = () => { state.fitCheck = "yes"; state.taskIdx = 0; enterStep(); };
+  document.getElementById("fit-no").onclick = () => { state.fitCheck = "no"; state.taskIdx = 0; enterStep(); };
 }
 function backHTML() {
   return state.history.length > 1 ? '<p><button class="ghost back-btn" id="btn-back">← ひとつ戻る</button></p>' : "";
@@ -1215,7 +1232,7 @@ function renderTop() {
     state.selfType = document.getElementById("inp-type").value.trim();
     state.scores = { A: 0, B: 0, C: 0 };
     state.comfort = {}; state.dwell = {}; state.fit = {}; state.history = [];
-    state.sceneIdx = 0; state.taskIdx = 0;
+    state.sceneIdx = 0; state.taskIdx = 0; state.fitCheck = "";
     enterStep();
   };
 }
@@ -1377,6 +1394,7 @@ function renderTask() {
       stopAllTimers();
       const c = t.choices[Number(b.dataset.i)];
       addScore(c.a, c.v);
+      if (c.fit) { Object.keys(c.fit).forEach((k) => { state.fit[k] = (state.fit[k] || 0) + c.fit[k]; }); state.choices.push(t.title + "：" + c.t); }
       if (t.timed) { const sec = (Date.now() - start) / 1000; addScore("A", sec < 3 ? 5 : (sec > 8 ? -5 : 0)); }
       nextTask();
     };
@@ -1610,6 +1628,7 @@ function renderResult() {
   const longest = dwellSorted.length ? QUADRAS[dwellSorted[0]] : null;
   const shortest = dwellSorted.length ? QUADRAS[dwellSorted[dwellSorted.length - 1]] : null;
   const closing = (DARLING_CLOSING[result.key] || "").replace("{anti}", anti.symbol + " " + anti.name);
+  const noFit = state.fitCheck === "no";
   if (!state.logged) {
     state.logged = true;
     sendLog({ type: "result", name: state.name, selfType: state.selfType,
@@ -1618,12 +1637,16 @@ function renderResult() {
       a: Math.round(state.scores.A), b: Math.round(state.scores.B), c: Math.round(state.scores.C),
       comfort: kvStr(state.comfort), dwell: kvStr(state.dwell), fit: kvStr(state.fit),
       stickies: state.texts.stickies.join(" / "), phiWall: state.texts.phiWall.join(" / "),
-      choices: state.choices.join(" / ") });
+      choices: ("合う場チェック：" + (noFit ? "見つからなかった" : "見つかった") + (state.choices.length ? " / " : "") + state.choices.join(" / ")) });
   }
   app.innerHTML = '<div class="card result-card"><div class="result-deco l">' + dokuPlant() + '</div><div class="result-deco r">' + dokuPlant() + "</div>" +
     '<div class="result-symbol">' + result.symbol + "</div>" +
-    "<h2 class='center'>" + who + "に合うクアドラは</h2>" +
-    "<h1 class='center result-title'>" + result.symbol + " " + result.name + " ― " + result.theme + "「" + result.scene + "」</h1>" +
+    (noFit
+      ? "<h2 class='center'>" + who + "に合うクアドラは、見つからなかった</h2>" +
+        "<h1 class='center result-title'>強いて言えば、一番マシだった場は " + result.symbol + " " + result.name + " ― " + result.theme + "「" + result.scene + "」</h1>" +
+        '<p>あなた自身が「雰囲気の合うグループは見つからなかった」と答えた回。だからこのランキングは「合う順」じゃなくて「マシだった順」として読んでほしい。1位は合格じゃなくて、8つの場の中で一番遠くなかった、というだけの話。</p>'
+      : "<h2 class='center'>" + who + "に合うクアドラは</h2>" +
+        "<h1 class='center result-title'>" + result.symbol + " " + result.name + " ― " + result.theme + "「" + result.scene + "」</h1>") +
     "<p>" + result.desc + "</p>" +
     '<p class="small">このクアドラのタイプ候補：' + result.types + "</p>" +
     (ANTI_PAIR[result.key] ? '<p class="small">ちなみに理論上、このクアドラの反対側にあたるのは ' + QUADRAS[ANTI_PAIR[result.key].pair].symbol + " " + QUADRAS[ANTI_PAIR[result.key].pair].name + " ― " + QUADRAS[ANTI_PAIR[result.key].pair].theme + "「" + QUADRAS[ANTI_PAIR[result.key].pair].scene + "」（" + ANTI_PAIR[result.key].note + "）で、このクアドラの空気が合う人は、そちらのアンチ寄りになりやすいと言われている。あくまで傾向の話で、あなた個人のアンチは下の実測の最下位で別に出している。</p>" : "") +
@@ -1631,13 +1654,14 @@ function renderResult() {
     (state.selfType ? '<p class="small">あなたの自認：' + esc(state.selfType) + "</p>" : "") +
     "<h2>3軸パラメータ</h2>" +
     barHTML("周辺", "中心", A) + barHTML("民主", "貴族", B) + barHTML("主観", "客観", C) +
-    "<h2>あなたに合うクアドラランキング</h2>" +
+    (noFit ? "<h2>マシだった順ランキング</h2>" : "<h2>あなたに合うクアドラランキング</h2>") +
     ranking.map((q, i) => rankBarHTML(i + 1, q, aff[q.key], affMin, affMax)).join("") +
     "<h2>アンチクアドラ</h2>" +
     "<p><strong>" + anti.symbol + " " + anti.name + " ― " + anti.theme + "「" + anti.scene + "」</strong>：今回の旅で、最も遠かった場。アンチは符号の反転で自動的に決めたものじゃない。場面での居心地・イベントへの反応・滞在のしかた——旅での実体験から測った最下位で、特に「早く離れたい」と感じた場は強く沈むようにしてある。あの場の価値観が、あなたには一番遠かったということ。</p>" +
     (longest ? '<p class="small">旅の記録：一番長く留まった場は ' + longest.symbol + "「" + longest.scene + "」（" + state.dwell[longest.key] + "秒）、一番早く離れた場は " + shortest.symbol + "「" + shortest.scene + "」（" + state.dwell[shortest.key] + "秒）。</p>" : "") +
     '<div class="darling-block"><h2>ダーリンちゃんから</h2>' +
     '<div class="character"><span class="char-face-static">🥺</span><div class="char-name">ダーリンちゃん</div></div>' +
+    (noFit ? '<p class="center"><span class="bubble">見つからなかった、って自分で言えるのは正直でいいわ、ダーリン♡ 無理に「合う」を作る方が、よっぽど嘘になるもの。</span></p>' : "") +
     '<p class="center"><span class="bubble">' + esc(closing).replace(/\n/g, "<br>") + "</span></p>" +
     '<p>ねぇダーリン♡ あなたは自分の所属するグループ（クアドラ）が大事？ それとも、グループの外の人と楽しくやる方？</p>' +
     '<textarea id="darling-answer" rows="3" placeholder="自由に書いてね（改行できる）"></textarea>' +
@@ -1649,12 +1673,14 @@ function renderResult() {
     '<p class="center"><button class="ghost" id="btn-again">もう一度旅する</button></p></div>';
   document.getElementById("btn-again").onclick = () => {
     state.scores = { A: 0, B: 0, C: 0 }; state.comfort = {}; state.dwell = {}; state.fit = {}; state.history = [];
-    state.texts = { stickies: [], phiWall: [] }; state.choices = []; state.logged = false;
+    state.texts = { stickies: [], phiWall: [] }; state.choices = []; state.logged = false; state.fitCheck = "";
     state.sceneIdx = 0; state.taskIdx = 0;
     renderTop();
   };
   document.getElementById("btn-share").onclick = async () => {
-    const text = who + "に合うクアドラは " + result.symbol + " " + result.name + "「" + result.scene + "」でした（アンチ：" + anti.symbol + " " + anti.name + "）";
+    const text = noFit
+      ? who + "に合うクアドラは見つからなかった（強いて言えば一番マシ：" + result.symbol + " " + result.name + "「" + result.scene + "」、アンチ：" + anti.symbol + " " + anti.name + "）"
+      : who + "に合うクアドラは " + result.symbol + " " + result.name + "「" + result.scene + "」でした（アンチ：" + anti.symbol + " " + anti.name + "）";
     const url = location.href;
     const msg = document.getElementById("share-msg");
     if (navigator.share) {
