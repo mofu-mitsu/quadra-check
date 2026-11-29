@@ -1394,7 +1394,8 @@ function renderTask() {
       stopAllTimers();
       const c = t.choices[Number(b.dataset.i)];
       addScore(c.a, c.v);
-      if (c.fit) { Object.keys(c.fit).forEach((k) => { state.fit[k] = (state.fit[k] || 0) + c.fit[k]; }); state.choices.push(t.title + "：" + c.t); }
+      if (c.fit) { Object.keys(c.fit).forEach((k) => { state.fit[k] = (state.fit[k] || 0) + c.fit[k]; }); }
+      state.choices.push(t.title + "：" + c.t);
       if (t.timed) { const sec = (Date.now() - start) / 1000; addScore("A", sec < 3 ? 5 : (sec > 8 ? -5 : 0)); }
       nextTask();
     };
@@ -1426,6 +1427,7 @@ function renderWait(t, head) {
     if (f) f.style.width = Math.min(100, pct) + "%";
     if (pct >= 100) { clearInterval(iv); taskTimer = null;
       addScore("A", clicks <= 1 ? -20 : clicks <= 4 ? -5 : clicks <= 8 ? 10 : 20);
+      state.choices.push(t.title + "：様子を見るを" + clicks + "回押した");
       nextTask(); } }, 320);
   taskTimer = iv;
 }
@@ -1468,6 +1470,7 @@ function renderSlider(t, head) {
   slider.addEventListener("input", () => { changes++; paint(Number(slider.value)); });
   document.getElementById("decide").onclick = () => {
     addScore("A", changes <= 2 ? 15 : changes >= 8 ? -15 : 0);
+    state.choices.push(t.title + "：スライダー調整" + changes + "回・最終値" + slider.value);
     nextTask();
   };
 }
@@ -1502,6 +1505,7 @@ function renderChips(t, head) {
     let sum = 0;
     order.forEach((i) => { sum += CHIPS[i].v; });
     addScore("B", sum);
+    state.choices.push("紹介文を組み立てる：" + order.map((i) => CHIPS[i].d).join("、"));
     decide.disabled = true;
     const kind = sum > 0 ? "plus" : (sum < 0 ? "minus" : "mixed");
     const pool = WORM_INTRO_REACTIONS[kind];
@@ -1516,7 +1520,7 @@ function renderChips(t, head) {
     '<div class="seatmap">' + SEATS.map((s, i) => '<button class="choice" style="display:inline-block;width:auto" data-i="' + i + '">' + s.t + "</button>").join("") + "</div></div>";
   bindBack();
   app.querySelectorAll("[data-i]").forEach((b) => {
-    b.onclick = () => { addScore("B", SEATS[Number(b.dataset.i)].v); nextTask(); };
+    b.onclick = () => { addScore("B", SEATS[Number(b.dataset.i)].v); state.choices.push(t.title + "：" + SEATS[Number(b.dataset.i)].t); nextTask(); };
   });
 }
 function nextTask() { state.taskIdx++; if (state.taskIdx < TASKS.length) enterStep(); else renderResult(); }
@@ -1637,7 +1641,8 @@ function renderResult() {
       a: Math.round(state.scores.A), b: Math.round(state.scores.B), c: Math.round(state.scores.C),
       comfort: kvStr(state.comfort), dwell: kvStr(state.dwell), fit: kvStr(state.fit),
       stickies: state.texts.stickies.join(" / "), phiWall: state.texts.phiWall.join(" / "),
-      choices: ("合う場チェック：" + (noFit ? "見つからなかった" : "見つかった") + (state.choices.length ? " / " : "") + state.choices.join(" / ")) });
+      fitCheck: state.fitCheck,
+      choices: state.choices.join(" / ") });
   }
   app.innerHTML = '<div class="card result-card"><div class="result-deco l">' + dokuPlant() + '</div><div class="result-deco r">' + dokuPlant() + "</div>" +
     '<div class="result-symbol">' + result.symbol + "</div>" +
