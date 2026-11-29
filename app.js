@@ -1654,7 +1654,7 @@ function renderResult() {
         "<h1 class='center result-title'>" + result.symbol + " " + result.name + " ― " + result.theme + "「" + result.scene + "」</h1>") +
     "<p>" + result.desc + "</p>" +
     '<p class="small">このクアドラのタイプ候補：' + result.types + "</p>" +
-    (ANTI_PAIR[result.key] ? '<p class="small">ちなみに理論上、このクアドラの反対側にあたるのは ' + QUADRAS[ANTI_PAIR[result.key].pair].symbol + " " + QUADRAS[ANTI_PAIR[result.key].pair].name + " ― " + QUADRAS[ANTI_PAIR[result.key].pair].theme + "「" + QUADRAS[ANTI_PAIR[result.key].pair].scene + "」（" + ANTI_PAIR[result.key].note + "）で、このクアドラの空気が合う人は、そちらのアンチ寄りになりやすいと言われている。あくまで傾向の話で、あなた個人のアンチは下の実測の最下位で別に出している。</p>" : "") +
+    (ANTI_PAIR[result.key] ? '<p class="small">ちなみに理論上、このクアドラの反対側にあたるのは ' + QUADRAS[ANTI_PAIR[result.key].pair].symbol + " " + QUADRAS[ANTI_PAIR[result.key].pair].name + " ― " + QUADRAS[ANTI_PAIR[result.key].pair].theme + "「" + QUADRAS[ANTI_PAIR[result.key].pair].scene + "」（" + ANTI_PAIR[result.key].note + "）で、このクアドラの空気が合う人は、そちらのアンチ寄りになりやすいと言われている。あくまで傾向の話で、あなた個人のアンチは下で「一番遠かった場」として別に出している。</p>" : "") +
     '<p class="small">この結果は、あなたが「所属するクアドラ」を決めるものじゃない。8つの場の中で、どの空気が楽に感じられたかという傾向にすぎない。別のクアドラの人と一緒にいて楽しい、なんてことは普通にあるし、クアドラが違うからこそ見える景色もある。</p>' +
     (state.selfType ? '<p class="small">あなたの自認：' + esc(state.selfType) + "</p>" : "") +
     "<h2>3軸パラメータ</h2>" +
@@ -1662,7 +1662,7 @@ function renderResult() {
     (noFit ? "<h2>マシだった順ランキング</h2>" : "<h2>あなたに合うクアドラランキング</h2>") +
     ranking.map((q, i) => rankBarHTML(i + 1, q, aff[q.key], affMin, affMax)).join("") +
     "<h2>アンチクアドラ</h2>" +
-    "<p><strong>" + anti.symbol + " " + anti.name + " ― " + anti.theme + "「" + anti.scene + "」</strong>：今回の旅で、最も遠かった場。アンチは符号の反転で自動的に決めたものじゃない。場面での居心地・イベントへの反応・滞在のしかた——旅での実体験から測った最下位で、特に「早く離れたい」と感じた場は強く沈むようにしてある。あの場の価値観が、あなたには一番遠かったということ。</p>" +
+    "<p><strong>" + anti.symbol + " " + anti.name + " ― " + anti.theme + "「" + anti.scene + "」</strong>：今回の旅で、最も遠かった場。アンチは符号の反転で自動的に決めたものじゃない。場面での居心地・イベントへの反応・滞在のしかた——旅での実体験から測ったもので、特に「早く離れたい」と感じた場は強く沈むようにしてある。あの場の価値観が、あなたには一番遠かったということ。</p>" +
     (longest ? '<p class="small">旅の記録：一番長く留まった場は ' + longest.symbol + "「" + longest.scene + "」（" + state.dwell[longest.key] + "秒）、一番早く離れた場は " + shortest.symbol + "「" + shortest.scene + "」（" + state.dwell[shortest.key] + "秒）。</p>" : "") +
     '<div class="darling-block"><h2>ダーリンちゃんから</h2>' +
     '<div class="character"><span class="char-face-static">🥺</span><div class="char-name">ダーリンちゃん</div></div>' +
