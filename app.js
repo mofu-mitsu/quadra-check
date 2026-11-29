@@ -1565,12 +1565,26 @@ function saveResultImage(result, anti, ranking, aff) {
   g.fillText("どの場の空気が楽か、という傾向。", 90, 972);
   g.fillText("quadra-check ― もふみつ工房", 90, 1022);
   cv.toBlob((blob) => {
-    if (!blob) return;
+    const msg = document.getElementById("share-msg");
+    if (!blob) { if (msg) msg.textContent = "画像を作れなかったみたい。もう一度押してみてね"; return; }
+    const url = URL.createObjectURL(blob);
+    if (/Android/i.test(navigator.userAgent)) {
+      // Android（特にアプリ内ブラウザ）は a.download の自動クリックが無反応になることが多いので、
+      // 生成画像をその場に表示して長押し保存してもらう
+      const box = document.getElementById("save-preview");
+      if (box) {
+        box.innerHTML = '<p class="small center">画像を表示したよ。画像を長押しして「画像を保存」を選んでね</p>' +
+          '<img src="' + url + '" alt="quadra-check 結果カード" style="max-width:100%;height:auto;display:block;margin:8px auto;border:1px solid #b9c4a4">';
+        box.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      if (msg) msg.textContent = "画像を表示したよ。長押しで保存してね";
+      return;
+    }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = "quadra-check-result.png";
     a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   });
 }
 function renderResult() {
@@ -1630,6 +1644,7 @@ function renderResult() {
     '<p class="center"><button id="darling-send">答える</button></p>' +
     '<div id="darling-reply"></div></div>' +
     '<div class="share-row"><button id="btn-share">結果を共有</button><button class="ghost" id="btn-save-img">結果を画像で保存</button></div>' +
+    '<div id="save-preview"></div>' +
     '<p class="small center" id="share-msg"></p>' +
     '<p class="center"><button class="ghost" id="btn-again">もう一度旅する</button></p></div>';
   document.getElementById("btn-again").onclick = () => {
