@@ -1590,8 +1590,8 @@ function saveResultImage(result, anti, ranking, aff) {
     const msg = document.getElementById("share-msg");
     if (!blob) { if (msg) msg.textContent = "画像を作れなかったみたい。もう一度押してみてね"; return; }
     const url = URL.createObjectURL(blob);
-    if (/Android/i.test(navigator.userAgent)) {
-      // Android（特にアプリ内ブラウザ）は a.download の自動クリックが無反応になることが多いので、
+    if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      // スマホ（特にアプリ内ブラウザ）は a.download の自動クリックが無反応になることが多いので、
       // 生成画像をその場に表示して長押し保存してもらう
       const box = document.getElementById("save-preview");
       if (box) {
