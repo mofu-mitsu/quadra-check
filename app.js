@@ -1590,13 +1590,14 @@ function saveResultImage(result, anti, ranking, aff) {
     const msg = document.getElementById("share-msg");
     if (!blob) { if (msg) msg.textContent = "画像を作れなかったみたい。もう一度押してみてね"; return; }
     const url = URL.createObjectURL(blob);
-    if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
-      // スマホ（特にアプリ内ブラウザ）は a.download の自動クリックが無反応になることが多いので、
+    if (/Android/i.test(navigator.userAgent)) {
+      // Android（特にアプリ内ブラウザ）は a.download の自動クリックが無反応になることが多いので、
       // 生成画像をその場に表示して長押し保存してもらう
       const box = document.getElementById("save-preview");
       if (box) {
+        // アプリ内ブラウザでは blob: URL の画像が長押し保存できないことがあるため、data URL で埋め込む
         box.innerHTML = '<p class="small center">画像を表示したよ。画像を長押しして「画像を保存」を選んでね</p>' +
-          '<img src="' + url + '" alt="quadra-check 結果カード" style="max-width:100%;height:auto;display:block;margin:8px auto;border:1px solid #b9c4a4">';
+          '<img src="' + cv.toDataURL("image/png") + '" alt="quadra-check 結果カード" style="max-width:100%;height:auto;display:block;margin:8px auto;border:1px solid #b9c4a4">';
         box.scrollIntoView({ behavior: "smooth", block: "center" });
       }
       if (msg) msg.textContent = "画像を表示したよ。長押しで保存してね";
